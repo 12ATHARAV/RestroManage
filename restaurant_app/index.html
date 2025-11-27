@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurant Management System</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Load Icons (Feather Icons) -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <!-- 3. Load Chart.js (for our new Reports page) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- 4. Custom Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Use Inter font family */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom style for the modal */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        /* Hide views by default */
+        .view {
+            display: none;
+        }
+        /* Show the active view */
+        .view.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <!-- Main Container -->
+    <div class="flex h-screen">
+
+        <!-- Sidebar Navigation -->
+        <nav class="w-64 bg-white shadow-lg">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold text-blue-600">RestroManage</h2>
+            </div>
+            <ul class="space-y-2 p-4">
+                <li>
+                    <a href="#" class="nav-link active flex items-center p-3 rounded-lg text-gray-700 hover:bg-blue-50" data-view="dashboard">
+                        <i data-feather="grid" class="mr-3"></i> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 rounded-lg text-gray-700 hover:bg-blue-50" data-view="orders">
+                        <i data-feather="shopping-cart" class="mr-3"></i> New Order
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 rounded-lg text-gray-700 hover:bg-blue-50" data-view="kitchen">
+                        <i data-feather="hard-drive" class="mr-3"></i> Kitchen Display
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 rounded-lg text-gray-700 hover:bg-blue-50" data-view="menu">
+                        <i data-feather="book-open" class="mr-3"></i> Menu
+                    </a>
+                </li>
+                <!-- NEW: Reports Link -->
+                <li>
+                    <a href="#" class="nav-link flex items-center p-3 rounded-lg text-gray-700 hover:bg-blue-50" data-view="reports">
+                        <i data-feather="bar-chart-2" class="mr-3"></i> Reports
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-8 overflow-y-auto">
+
+            <!-- View: Dashboard (Table Management) -->
+            <section id="dashboard-view" class="view active">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Table Dashboard</h1>
+                <div id="table-grid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                    <!-- Tables will be dynamically inserted here by JS -->
+                </div>
+            </section>
+
+            <!-- View: New Order -->
+            <section id="orders-view" class="view">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Create New Order</h1>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="mb-4">
+                        <label for="order-table-select" class="block text-sm font-medium text-gray-700">Select Table</label>
+                        <select id="order-table-select" class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                            <!-- Options will be dynamically inserted here -->
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Menu Items -->
+                        <div>
+                            <!-- NEW: Search Bar -->
+                            <div class="mb-4">
+                                <label for="order-menu-search" class="block text-sm font-medium text-gray-700">Search Menu</label>
+                                <input type="text" id="order-menu-search" placeholder="Search for an item..." class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                            </div>
+                            <nav class="flex space-x-4 mb-4 pb-2 border-b" id="order-menu-nav">
+                                <a href="#" class="order-nav-link active text-blue-600 font-semibold border-b-2 border-blue-600 pb-1" data-category="All">All</a>
+                                <a href="#" class="order-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Appetizers">Appetizers</a>
+                                <a href="#" class="order-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Mains">Mains</a>
+                                <a href="#" class="order-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Drinks">Drinks</a>
+                                <a href="#" class="order-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Desserts">Desserts</a>
+                            </nav>
+                            <div id="order-menu-list" class="space-y-2 max-h-96 overflow-y-auto">
+                                <!-- Menu items will be dynamically inserted here -->
+                            </div>
+                        </div>
+                        <!-- Current Order -->
+                        <div>
+                            <h3 class="text-lg font-semibold mb-2">Current Order</h3>
+                            <div id="current-order-items" class="space-y-2 bg-gray-50 p-4 rounded-md min-h-[200px]">
+                                <!-- Current order items will be inserted here -->
+                            </div>
+                            <div class="mt-4 text-right">
+                                <strong class="text-xl">Total: $<span id="current-order-total">0.00</span></strong>
+                            </div>
+                            <button id="place-order-btn" class="mt-4 w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                                Place Order
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- View: Kitchen Display -->
+            <section id="kitchen-view" class="view">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Kitchen Display</h1>
+                <div id="kitchen-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Active kitchen orders will be inserted here -->
+                </div>
+            </section>
+            
+            <!-- View: Menu -->
+            <section id="menu-view" class="view">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Menu Management</h1>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-semibold">All Menu Items</h2>
+                        <button id="add-new-item-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">Add New Item</button>
+                    </div>
+                    <!-- NEW: Search Bar -->
+                    <div class="mb-4">
+                        <label for="menu-manage-search" class="block text-sm font-medium text-gray-700">Search Menu</label>
+                        <input type="text" id="menu-manage-search" placeholder="Search for an item..." class="mt-1 block w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+                    <nav class="flex space-x-4 mb-4 pb-2 border-b" id="menu-manage-nav">
+                        <a href="#" class="menu-nav-link active text-blue-600 font-semibold border-b-2 border-blue-600 pb-1" data-category="All">All</a>
+                        <a href="#" class="menu-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Appetizers">Appetizers</a>
+                        <a href="#" class="menu-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Mains">Mains</a>
+                        <a href="#" class="menu-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Drinks">Drinks</a>
+                        <a href="#" class="menu-nav-link text-gray-500 hover:text-gray-900 pb-1" data-category="Desserts">Desserts</a>
+                    </nav>
+                    <div id="menu-management-list" class="space-y-4">
+                        <!-- Full menu list will be inserted here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- NEW: Reports View -->
+            <section id="reports-view" class="view">
+                <h1 class="text-3xl font-bold text-gray-800 mb-6">Reports & Analytics</h1>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-sm font-medium text-gray-500">Today's Sales</h3>
+                        <!-- UPDATED: Added span with ID -->
+                        <p class="text-3xl font-semibold text-gray-900">$<span id="reports-total-sales">0.00</span></p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-sm font-medium text-gray-500">Total Orders Today</h3>
+                        <!-- UPDATED: Added span with ID -->
+                        <p class="text-3xl font-semibold text-gray-900"><span id="reports-total-orders">0</span></p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-sm font-medium text-gray-500">Avg. Order Value</h3>
+                        <!-- UPDATED: Added span with ID -->
+                        <p class="text-3xl font-semibold text-gray-900">$<span id="reports-avg-order-value">0.00</span></p>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Bar Chart: Popular Items -->
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold mb-4">Most Popular Items</h3>
+                        <canvas id="popular-items-chart"></canvas>
+                    </div>
+                    <!-- Pie Chart: Sales by Category -->
+                    <div class="bg-white p-6 rounded-lg shadow-md">
+                        <h3 class="text-xl font-semibold mb-4">Sales by Category</h3>
+                        <canvas id="sales-by-category-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Modals (Add, Edit, Delete, Table, Message) -->
+    <!-- ... (All existing modals are still here, unchanged) ... -->
+    <!-- Modal: Table Actions -->
+    <div id="table-modal" class="fixed inset-0 z-50 flex items-center justify-center overflow-auto modal-backdrop hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+            <h3 class="text-2xl font-semibold mb-4" id="table-modal-title">Table 1</h3>
+            <div id="table-modal-content" class="space-y-4">
+                <!-- Content inserted by JS -->
+            </div>
+            <button id="close-modal-btn" class="mt-6 w-full bg-gray-500 text-white p-2 rounded-lg hover:bg-gray-600">Close</button>
+        </div>
+    </div>
+
+    <!-- Modal: Add Menu Item -->
+    <div id="add-item-modal" class="fixed inset-0 z-50 flex items-center justify-center overflow-auto modal-backdrop hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+            <h3 class="text-2xl font-semibold mb-4">Add New Menu Item</h3>
+            <form id="add-item-form" class="space-y-4">
+                <div>
+                    <label for="item-name" class="block text-sm font-medium text-gray-700">Item Name</label>
+                    <input type="text" id="item-name" name="name" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" required>
+                </div>
+                <div>
+                    <label for="item-price" class="block text-sm font-medium text-gray-700">Price</label>
+                    <input type="number" id="item-price" name="price" step="0.01" min="0" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" required>
+                </div>
+                <div>
+                    <label for="item-category" class="block text-sm font-medium text-gray-700">Category</label>
+                    <select id="item-category" name="category" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" required>
+                        <option value="Appetizers">Appetizers</option>
+                        <option value="Mains">Mains</option>
+                        <option value="Drinks">Drinks</option>
+                        <option value="Desserts">Desserts</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancel-add-item-btn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+                    <button type="submit" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">Save Item</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Edit Menu Item -->
+    <div id="edit-item-modal" class="fixed inset-0 z-50 flex items-center justify-center overflow-auto modal-backdrop hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-md">
+            <h3 class="text-2xl font-semibold mb-4">Edit Menu Item</h3>
+            <form id="edit-item-form" class="space-y-4">
+                <input type="hidden" id="edit-item-id" name="id">
+                <div>
+                    <label for="edit-item-name" class="block text-sm font-medium text-gray-700">Item Name</label>
+                    <input type="text" id="edit-item-name" name="name" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" required>
+                </div>
+                <div>
+                    <label for="edit-item-price" class="block text-sm font-medium text-gray-700">Price</label>
+                    <input type="number" id="edit-item-price" name="price" step="0.01" min="0" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" required>
+                </div>
+                <div>
+                    <label for="edit-item-category" class="block text-sm font-medium text-gray-700">Category</label>
+                    <select id="edit-item-category" name="category" class="mt-1 block w-full p-2 border border-gray-300 rounded-md" required>
+                        <option value="Appetizers">Appetizers</option>
+                        <option value="Mains">Mains</option>
+                        <option value="Drinks">Drinks</option>
+                        <option value="Desserts">Desserts</option>
+                    </select>
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button type="button" id="cancel-edit-item-btn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+                    <button type="submit" class="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal: Delete Confirmation -->
+    <div id="delete-confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center overflow-auto modal-backdrop hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl w-full max-w-sm">
+            <h3 class="text-xl font-semibold mb-4">Are you sure?</h3>
+            <p class="text-gray-600 mb-6">This item will be permanently deleted.</p>
+            <div class="flex justify-end space-x-4">
+                <button type="button" id="cancel-delete-btn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">Cancel</button>
+                <button type="button" id="confirm-delete-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Message/Alert -->
+    <div id="message-modal" class="fixed top-5 right-5 z-50 bg-green-500 text-white px-6 py-3 rounded-lg shadow-xl transition-transform translate-x-full duration-300">
+        <span id="message-text"></span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+
+            // --- STATE MANAGEMENT ---
+            // This is your "mock" database. In a real app, this data
+            // would come from your PostgreSQL database via a backend API.
+           // --- STORAGE MANAGEMENT ---
+            // Functions to save and load data from persistent storage
+            const storage = {
+                async saveState(state) {
+                    try {
+                        await window.storage.set('restaurant-tables', JSON.stringify(state.tables));
+                        await window.storage.set('restaurant-menu', JSON.stringify(state.menu));
+                        await window.storage.set('restaurant-orders', JSON.stringify(state.orders));
+                        console.log('State saved successfully');
+                    } catch (error) {
+                        console.error('Error saving state:', error);
+                    }
+                },
+                
+                async loadState() {
+                    try {
+                        const tablesData = await window.storage.get('restaurant-tables');
+                        const menuData = await window.storage.get('restaurant-menu');
+                        const ordersData = await window.storage.get('restaurant-orders');
+                        
+                        return {
+                            tables: tablesData ? JSON.parse(tablesData.value) : null,
+                            menu: menuData ? JSON.parse(menuData.value) : null,
+                            orders: ordersData ? JSON.parse(ordersData.value) : null
+                        };
+                    } catch (error) {
+                        console.log('No existing data found, using defaults');
+                        return { tables: null, menu: null, orders: null };
+                    }
+                }
+            };
+
+            // --- STATE MANAGEMENT ---
+            // Default initial state
+            const defaultState = {
+                tables: [
+                    { id: 1, number: 1, status: 'available', orderId: null },
+                    { id: 2, number: 2, status: 'available', orderId: null },
+                    { id: 3, number: 3, status: 'available', orderId: null },
+                    { id: 4, number: 4, status: 'available', orderId: null },
+                    { id: 5, number: 5, status: 'available', orderId: null },
+                    { id: 6, number: 6, status: 'available', orderId: null },
+                    { id: 7, number: 7, status: 'available', orderId: null },
+                    { id: 8, number: 8, status: 'available', orderId: null },
+                ],
+                menu: [
+                    { id: 1, name: 'Classic Burger', price: 12.99, category: 'Mains' },
+                    { id: 2, name: 'Caesar Salad', price: 9.99, category: 'Appetizers' },
+                    { id: 3, name: 'Margherita Pizza', price: 14.99, category: 'Mains' },
+                    { id: 4, name: 'French Fries', price: 4.99, category: 'Appetizers' },
+                    { id: 5, name: 'Soft Drink', price: 2.99, category: 'Drinks' },
+                    { id: 6, name: 'Chocolate Lava Cake', price: 7.99, category: 'Desserts' },
+                    { id: 7, name: 'Grilled Salmon', price: 18.99, category: 'Mains' },
+                    { id: 8, name: 'Chicken Wings', price: 11.99, category: 'Appetizers' },
+                    { id: 9, name: 'Iced Tea', price: 3.49, category: 'Drinks' },
+                    { id: 10, name: 'Apple Pie', price: 6.99, category: 'Desserts' },
+                    { id: 11, name: 'Steak Frites', price: 24.99, category: 'Mains' },
+                    { id: 12, name: 'Mineral Water', price: 1.99, category: 'Drinks' },
+                ],
+                orders: []
+            };
+
+            // Load saved state or use defaults
+            const savedData = await storage.loadState();
+            let state = {
+                tables: savedData.tables || defaultState.tables,
+                menu: savedData.menu || defaultState.menu,
+                orders: savedData.orders || defaultState.orders,
+                currentOrderCreation: {
+                    tableId: null,
+                    items: [], // { itemId, quantity, name, price }
+                    total: 0
+                },
+                // Store chart instances so they can be destroyed before re-rendering
+                charts: {
+                    popularItems: null,
+                    salesByCategory: null
+                }
+            };
+
+            // --- ELEMENT SELECTORS ---
+            const views = document.querySelectorAll('.view');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const tableGrid = document.getElementById('table-grid');
+            const tableModal = document.getElementById('table-modal');
+            const tableModalTitle = document.getElementById('table-modal-title');
+            const tableModalContent = document.getElementById('table-modal-content');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            
+            const orderTableSelect = document.getElementById('order-table-select');
+            const orderMenuList = document.getElementById('order-menu-list');
+            const currentOrderItems = document.getElementById('current-order-items');
+            const currentOrderTotal = document.getElementById('current-order-total');
+            const placeOrderBtn = document.getElementById('place-order-btn');
+
+            const kitchenOrdersGrid = document.getElementById('kitchen-orders-grid');
+            const menuManagementList = document.getElementById('menu-management-list');
+            const orderMenuNav = document.getElementById('order-menu-nav');
+            const menuManageNav = document.getElementById('menu-manage-nav');
+            
+            const messageModal = document.getElementById('message-modal');
+            const messageText = document.getElementById('message-text');
+
+            // Add Item Modal
+            const addNewItemBtn = document.getElementById('add-new-item-btn');
+            const addItemModal = document.getElementById('add-item-modal');
+            const addItemForm = document.getElementById('add-item-form');
+            const cancelAddItemBtn = document.getElementById('cancel-add-item-btn');
+
+            // Edit Item Modal
+            const editItemModal = document.getElementById('edit-item-modal');
+            const editItemForm = document.getElementById('edit-item-form');
+            const cancelEditItemBtn = document.getElementById('cancel-edit-item-btn');
+            
+            // Delete Confirm Modal
+            const deleteConfirmModal = document.getElementById('delete-confirm-modal');
+            const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+            const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+            let itemToDeleteId = null; 
+
+            // NEW: Search Bar Selectors
+            const orderMenuSearch = document.getElementById('order-menu-search');
+            const menuManageSearch = document.getElementById('menu-manage-search');
+
+            // --- API FUNCTIONS (MOCKED) ---
+            // ... (All existing API functions are unchanged) ...
+            const api = {
+                getTables: () => Promise.resolve(state.tables),
+                getMenu: () => Promise.resolve(state.menu),
+                getOrders: () => Promise.resolve(state.orders),
+                
+                placeOrder: (newOrder) => {
+                    // 1. Create new order
+                    const orderId = Math.floor(Math.random() * 10000) + 1000;
+                    const order = {
+                        id: orderId,
+                        tableId: newOrder.tableId,
+                        status: 'pending',
+                        items: newOrder.items.map(item => ({ itemId: item.itemId, quantity: item.quantity })),
+                        total: newOrder.total
+                    };
+                    state.orders.push(order);
+                    
+                    // 2. Update table status
+                    const table = state.tables.find(t => t.id === newOrder.tableId);
+                    if (table) {
+                        table.status = 'occupied';
+                        table.orderId = orderId;
+                    }
+                    console.log('Order Placed:', order);
+                    console.log('State Updated:', state);
+                    return Promise.resolve(order);
+                },
+
+                updateOrderStatus: (orderId, newStatus) => {
+                    const order = state.orders.find(o => o.id === orderId);
+                    if (order) {
+                        order.status = newStatus;
+                        
+                        // If paid, clear the table
+                        if (newStatus === 'paid') {
+                            const table = state.tables.find(t => t.id === order.tableId);
+                            if (table) {
+                                table.status = 'dirty'; // Needs cleaning
+                                table.orderId = order.id; // Keep orderId to show last bill
+                            }
+                        }
+                    }
+                    return Promise.resolve(order);
+                },
+                
+                cleanTable: (tableId) => {
+                    const table = state.tables.find(t => t.id === tableId);
+                    if (table && table.status === 'dirty') {
+                        table.status = 'available';
+                        table.orderId = null;
+                    }
+                    return Promise.resolve(table);
+                },
+
+                addMenuItem: (itemData) => {
+                    const newItem = {
+                        id: Math.floor(Math.random() * 10000) + 100, // new random ID
+                        name: itemData.name,
+                        price: parseFloat(itemData.price),
+                        category: itemData.category
+                    };
+                    state.menu.push(newItem);
+                    console.log('Added new item:', newItem);
+                    console.log('New menu state:', state.menu);
+                    return Promise.resolve(newItem);
+                },
+
+                editMenuItem: (itemId, itemData) => {
+                    const itemIndex = state.menu.findIndex(item => item.id === itemId);
+                    if (itemIndex > -1) {
+                        state.menu[itemIndex] = { ...state.menu[itemIndex], ...itemData };
+                        console.log('Edited item:', state.menu[itemIndex]);
+                        return Promise.resolve(state.menu[itemIndex]);
+                    }
+                    return Promise.reject(new Error('Item not found'));
+                },
+                
+                deleteMenuItem: (itemId) => {
+                    state.menu = state.menu.filter(item => item.id !== itemId);
+                    console.log('Deleted item with id:', itemId);
+                    return Promise.resolve({ success: true });
+                }
+            };
+
+            // --- RENDER FUNCTIONS ---
+            
+            // Render Table Dashboard
+            const renderDashboard = async () => {
+                const tables = await api.getTables();
+                tableGrid.innerHTML = ''; // Clear existing
+                tables.forEach(table => {
+                    let bgColor = 'bg-green-500';
+                    let statusText = 'Available';
+                    if (table.status === 'occupied') {
+                        bgColor = 'bg-red-500';
+                        statusText = 'Occupied';
+                    } else if (table.status === 'dirty') {
+                        bgColor = 'bg-yellow-500';
+                        statusText = 'Needs Cleaning';
+                    }
+                    
+                    const tableCard = `
+                        <div class="table-card p-6 ${bgColor} text-white rounded-lg shadow-md cursor-pointer hover:opacity-90 transition-opacity" data-table-id="${table.id}">
+                            <h4 class="text-2xl font-bold">Table ${table.number}</h4>
+                            <p class="text-lg">${statusText}</p>
+                        </div>
+                    `;
+                    tableGrid.innerHTML += tableCard;
+                });
+            };
+
+            // Helper function to render the order menu list (NOW WITH SEARCH)
+            const renderOrderMenuList = async (filterCategory = 'All', searchTerm = '') => {
+                const menu = await api.getMenu();
+                orderMenuList.innerHTML = '';
+                
+                const lowerCaseSearch = searchTerm.toLowerCase();
+                const filteredMenu = menu.filter(item => 
+                    item.name.toLowerCase().includes(lowerCaseSearch)
+                );
+
+                const categories = filteredMenu.reduce((acc, item) => {
+                    (acc[item.category] = acc[item.category] || []).push(item);
+                    return acc;
+                }, {});
+
+                const categoryOrder = ['Appetizers', 'Mains', 'Drinks', 'Desserts'];
+
+                const renderCategory = (categoryName) => {
+                    if (categories[categoryName]) {
+                        orderMenuList.innerHTML += `<h4 class="text-md font-semibold text-gray-800 mt-4 mb-2 border-b pb-1">${categoryName}</h4>`;
+                        categories[categoryName].forEach(item => {
+                            const menuItem = `
+                                <div class="flex justify-between items-center p-3 bg-white rounded shadow-sm">
+                                    <div>
+                                        <strong class="text-gray-900">${item.name}</strong>
+                                        <p class="text-sm text-gray-600">$${item.price.toFixed(2)}</p>
+                                    </div>
+                                    <button class="add-to-order-btn bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600" data-item-id="${item.id}">Add</button>
+                                </div>
+                            `;
+                            orderMenuList.innerHTML += menuItem;
+                        });
+                    }
+                };
+
+                if (filterCategory === 'All') {
+                    categoryOrder.forEach(renderCategory);
+                } else {
+                    renderCategory(filterCategory);
+                }
+
+                if (orderMenuList.innerHTML === '') {
+                    orderMenuList.innerHTML = '<p class="text-gray-500 p-3">No items match your search.</p>';
+                }
+            };
+
+            // Render New Order Page
+            const renderOrderPage = async () => {
+                // 1. Populate table select
+                const tables = await api.getTables();
+                const availableTables = tables.filter(t => t.status === 'available');
+                orderTableSelect.innerHTML = '<option value="">Select an available table</option>';
+                availableTables.forEach(table => {
+                    orderTableSelect.innerHTML += `<option value="${table.id}">Table ${table.number}</option>`;
+                });
+
+                // 2. Populate menu list (delegated to helper)
+                orderMenuSearch.value = ''; // Clear search
+                renderOrderMenuList('All'); // Show 'All' by default
+                
+                // Reset active link
+                document.querySelectorAll('#order-menu-nav .order-nav-link').forEach(navLink => {
+                    navLink.classList.remove('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+                    navLink.classList.add('text-gray-500', 'hover:text-gray-900');
+                });
+                document.querySelector('#order-menu-nav .order-nav-link[data-category="All"]').classList.add('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+            };
+
+            // Render Kitchen Display
+            const renderKitchenDisplay = async () => {
+                const orders = await api.getOrders();
+                const pendingOrders = orders.filter(o => o.status === 'pending');
+                kitchenOrdersGrid.innerHTML = '';
+                
+                if (pendingOrders.length === 0) {
+                    kitchenOrdersGrid.innerHTML = '<p class="text-gray-500 col-span-full">No active orders.</p>';
+                    return;
+                }
+
+                pendingOrders.forEach(order => {
+                    const table = state.tables.find(t => t.id === order.tableId);
+                    let itemsHtml = '<ul class="list-disc list-inside space-y-1">';
+                    
+                    order.items.forEach(item => {
+                        const menuItem = state.menu.find(m => m.id === item.itemId);
+                        itemsHtml += `<li>${item.quantity} x ${menuItem.name}</li>`;
+                    });
+                    itemsHtml += '</ul>';
+
+                    const orderCard = `
+                        <div class="bg-white p-6 rounded-lg shadow-lg">
+                            <h4 class="text-xl font-bold mb-2">Table ${table.number}</h4>
+                            <div class="text-gray-700 mb-4">${itemsHtml}</div>
+                            <button class="complete-order-btn w-full bg-green-500 text-white p-2 rounded-lg font-semibold hover:bg-green-600" data-order-id="${order.id}">
+                                Mark as Delivered
+                            </button>
+                        </div>
+                    `;
+                    kitchenOrdersGrid.innerHTML += orderCard;
+                });
+            };
+
+            // Helper function to render the menu management list (NOW WITH SEARCH)
+            const renderMenuManagementList = async (filterCategory = 'All', searchTerm = '') => {
+                const menu = await api.getMenu();
+                menuManagementList.innerHTML = '';
+                
+                const lowerCaseSearch = searchTerm.toLowerCase();
+                const filteredMenu = menu.filter(item => 
+                    item.name.toLowerCase().includes(lowerCaseSearch)
+                );
+
+                // Group menu items by category
+                const categories = filteredMenu.reduce((acc, item) => {
+                    (acc[item.category] = acc[item.category] || []).push(item);
+                    return acc;
+                }, {});
+
+                // Define the order of categories
+                const categoryOrder = ['Appetizers', 'Mains', 'Drinks', 'Desserts'];
+
+                // FIX: Added the renderCategory function back
+                const renderCategory = (categoryName) => {
+                    if (categories[categoryName]) {
+                        menuManagementList.innerHTML += `<h4 class="text-lg font-semibold text-gray-800 mt-6 mb-3 border-b pb-2">${categoryName}</h4>`;
+                        categories[categoryName].forEach(item => {
+                            const menuItem = `
+                                <div class="flex justify-between items-center p-4 bg-gray-50 rounded-lg shadow-sm">
+                                    <div>
+                                        <strong class="text-lg text-gray-900">${item.name}</strong>
+                                        <p class="text-sm text-gray-600">$${item.price.toFixed(2)}</p>
+                                    </div>
+                                    <div>
+                                        <button class="edit-item-btn bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600 mr-2" data-item-id="${item.id}">Edit</button>
+                                        <button class="delete-item-btn bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600" data-item-id="${item.id}">Delete</button>
+                                    </div>
+                                </div>
+                            `;
+                            menuManagementList.innerHTML += menuItem;
+                        });
+                    }
+                };
+
+                // FIX: Added the loops and conditional logic back
+                if (filterCategory === 'All') {
+                    categoryOrder.forEach(renderCategory);
+                } else {
+                    renderCategory(filterCategory);
+                }
+
+                if (menuManagementList.innerHTML === '') {
+                    menuManagementList.innerHTML = '<p class="text-gray-500 p-3">No items match your search.</p>';
+                }
+            };
+            
+            // Render Menu Management Page
+            const renderMenuManagement = async () => {
+                // Populate menu list (delegated to helper)
+                menuManageSearch.value = ''; // Clear search
+                renderMenuManagementList('All'); // Show 'All' by default
+
+                // Reset active link
+                document.querySelectorAll('#menu-manage-nav .menu-nav-link').forEach(navLink => {
+                    navLink.classList.remove('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+                    navLink.classList.add('text-gray-500', 'hover:text-gray-900');
+                });
+                document.querySelector('#menu-manage-nav .menu-nav-link[data-category="All"]').classList.add('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+            };
+
+            // NEW: Render Reports Page (Fully rewritten to be dynamic)
+            const renderReportsPage = () => {
+                // In a real app, you'd fetch this data. Here, we'll calculate it from the state.
+                
+                // 1. Calculate Stats
+                const paidOrders = state.orders.filter(o => o.status === 'paid');
+                const totalSales = paidOrders.reduce((sum, order) => sum + order.total, 0);
+                const totalOrders = paidOrders.length;
+                const avgOrderValue = totalOrders > 0 ? totalSales / totalOrders : 0;
+
+                // 2. Render Stat Cards
+                document.getElementById('reports-total-sales').textContent = totalSales.toFixed(2);
+                document.getElementById('reports-total-orders').textContent = totalOrders;
+                document.getElementById('reports-avg-order-value').textContent = avgOrderValue.toFixed(2);
+
+                // 3. Prepare Chart Data
+                
+                // Sales by Category
+                const salesByCategory = { Appetizers: 0, Mains: 0, Drinks: 0, Desserts: 0 };
+                const popularItems = new Map(); // Use a Map to count item occurrences by name
+
+                for (const order of paidOrders) {
+                    for (const item of order.items) {
+                        const menuItem = state.menu.find(m => m.id === item.itemId);
+                        if (menuItem) {
+                            // Add to Sales by Category
+                            // Note: In a real app, you'd use the stored price_at_time. Here we use current price.
+                            const itemTotal = menuItem.price * item.quantity;
+                            if (salesByCategory.hasOwnProperty(menuItem.category)) {
+                                salesByCategory[menuItem.category] += itemTotal;
+                            }
+                            
+                            // Add to Popular Items count
+                            const currentCount = popularItems.get(menuItem.name) || 0;
+                            popularItems.set(menuItem.name, currentCount + item.quantity);
+                        }
+                    }
+                }
+
+                // Get data for Doughnut Chart
+                const categoryLabels = Object.keys(salesByCategory);
+                const categoryData = Object.values(salesByCategory);
+                
+                // Get data for Bar Chart (Top 5 items)
+                const sortedItems = [...popularItems.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+                const itemLabels = sortedItems.map(item => item[0]);
+                const itemData = sortedItems.map(item => item[1]);
+
+                // 4. Render Charts
+                // Destroy old charts if they exist
+                if (state.charts.popularItems) {
+                    state.charts.popularItems.destroy();
+                }
+                if (state.charts.salesByCategory) {
+                    state.charts.salesByCategory.destroy();
+                }
+
+                // Bar Chart: Popular Items (Now with dynamic data)
+                const popularItemsCtx = document.getElementById('popular-items-chart').getContext('2d');
+                state.charts.popularItems = new Chart(popularItemsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: itemLabels.length > 0 ? itemLabels : ['No items sold'],
+                        datasets: [{
+                            label: '# of Units Sold',
+                            data: itemLabels.length > 0 ? itemData : [0],
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+
+                // Pie Chart: Sales by Category (Now with dynamic data)
+                const salesCategoryCtx = document.getElementById('sales-by-category-chart').getContext('2d');
+                state.charts.salesByCategory = new Chart(salesCategoryCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: categoryLabels,
+                        datasets: [{
+                            label: 'Sales ($)',
+                            data: categoryData,
+                            backgroundColor: [
+                                'rgba(59, 130, 246, 0.7)',
+                                'rgba(16, 185, 129, 0.7)',
+                                'rgba(239, 68, 68, 0.7)',
+                                'rgba(245, 158, 11, 0.7)'
+                            ],
+                            hoverOffset: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true
+                    }
+                });
+            };
+
+            // Update the "Current Order" cart in the New Order page
+            const updateCurrentOrderDisplay = () => {
+                // ... (This function is unchanged) ...
+                const { items, total } = state.currentOrderCreation;
+                currentOrderItems.innerHTML = '';
+
+                if (items.length === 0) {
+                    currentOrderItems.innerHTML = '<p class="text-gray-500">No items added yet.</p>';
+                } else {
+                    items.forEach(item => {
+                        currentOrderItems.innerHTML += `
+                            <div class="flex justify-between items-center">
+                                <span>${item.quantity} x ${item.name}</span>
+                                <span>$${(item.price * item.quantity).toFixed(2)}</span>
+                            </div>
+                        `;
+                    });
+                }
+                currentOrderTotal.textContent = total.toFixed(2);
+            };
+
+            // --- MODAL LOGIC ---
+            // ... (All existing modal logic is unchanged) ...
+            // Open the Table Modal
+            const openTableModal = async (tableId) => {
+                const table = state.tables.find(t => t.id === tableId);
+                if (!table) return;
+
+                tableModalTitle.textContent = `Table ${table.number}`;
+                tableModalContent.innerHTML = ''; // Clear previous content
+
+                if (table.status === 'available') {
+                    tableModalContent.innerHTML = `
+                        <p class="text-lg">This table is available.</p>
+                        <button class="modal-action-btn w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700" data-action="new-order" data-table-id="${table.id}">
+                            Create New Order
+                        </button>
+                    `;
+                } else if (table.status === 'occupied') {
+                    const order = state.orders.find(o => o.id === table.orderId);
+                    let itemsHtml = '<p>No order found.</p>';
+                    
+                    if (order) {
+                        itemsHtml = '<ul class="list-disc list-inside space-y-1 mb-4">';
+                        order.items.forEach(item => {
+                            const menuItem = state.menu.find(m => m.id === item.itemId);
+                            itemsHtml += `<li>${item.quantity} x ${menuItem.name}</li>`;
+                        });
+                        itemsHtml += '</ul>';
+                        itemsHtml += `<strong class="text-xl">Total: $${order.total.toFixed(2)}</strong>`;
+                    }
+                    
+                    tableModalContent.innerHTML = `
+                        <h4 class="text-lg font-semibold">Current Bill (Order #${order.id})</h4>
+                        ${itemsHtml}
+                        <button class="modal-action-btn w-full bg-green-500 text-white p-3 rounded-lg font-semibold hover:bg-green-600 mt-4" data-action="pay-bill" data-order-id="${order.id}">
+                            Mark as Paid
+                        </button>
+                    `;
+                } else if (table.status === 'dirty') {
+                    const order = state.orders.find(o => o.id === table.orderId);
+                    tableModalContent.innerHTML = `
+                        <p class="text-lg">This table needs to be cleaned.</p>
+                        <p class="text-sm text-gray-600">Last Order: #${order.id} ($${order.total.toFixed(2)})</p>
+                        <button class="modal-action-btn w-full bg-blue-600 text-white p-3 rounded-lg font-semibold hover:bg-blue-700 mt-4" data-action="clean-table" data-table-id="${table.id}">
+                            Mark as Cleaned
+                        </button>
+                    `;
+                }
+                
+                tableModal.classList.remove('hidden');
+            };
+
+            // Close the Table Modal
+            const closeTableModal = () => {
+                tableModal.classList.add('hidden');
+            };
+            
+            // Show a temporary message
+            const showMessage = (message, type = 'success') => {
+                messageText.textContent = message;
+                messageModal.classList.remove('bg-red-500', 'bg-green-500');
+                messageModal.classList.add(type === 'success' ? 'bg-green-500' : 'bg-red-500');
+                
+                messageModal.classList.remove('translate-x-full');
+                
+                setTimeout(() => {
+                    messageModal.classList.add('translate-x-full');
+                }, 3000);
+            };
+
+            // --- EVENT HANDLERS ---
+
+            // Navigation
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const viewId = link.getAttribute('data-view');
+                    
+                    // Set active link
+                    navLinks.forEach(nav => nav.classList.remove('active', 'bg-blue-50', 'text-blue-600', 'font-semibold'));
+                    link.classList.add('active', 'bg-blue-50', 'text-blue-600', 'font-semibold');
+                    
+                    // Show active view
+                    views.forEach(view => view.classList.remove('active'));
+                    document.getElementById(`${viewId}-view`).classList.add('active');
+                    
+                    // Refresh data for the view
+                    switch (viewId) {
+                        case 'dashboard':
+                            renderDashboard();
+                            break;
+                        case 'orders':
+                            renderOrderPage();
+                            break;
+                        case 'kitchen':
+                            renderKitchenDisplay();
+                            break;
+                        case 'menu':
+                            renderMenuManagement();
+                            break;
+                        // NEW: Handle reports view
+                        case 'reports':
+                            renderReportsPage();
+                            break;
+                    }
+                });
+            });
+
+            // Table card clicks
+            tableGrid.addEventListener('click', (e) => {
+                const card = e.target.closest('.table-card');
+                if (card) {
+                    const tableId = parseInt(card.getAttribute('data-table-id'));
+                    openTableModal(tableId);
+                }
+            });
+
+            // Modal close button
+            closeModalBtn.addEventListener('click', closeTableModal);
+            
+            // Modal backdrop click
+            tableModal.addEventListener('click', (e) => {
+                if (e.target === tableModal) {
+                    closeTableModal();
+                }
+            });
+
+            // Modal action buttons
+            tableModalContent.addEventListener('click', async (e) => {
+                const button = e.target.closest('.modal-action-btn');
+                if (!button) return;
+
+                const action = button.getAttribute('data-action');
+                
+                if (action === 'new-order') {
+                    const tableId = parseInt(button.getAttribute('data-table-id'));
+                    // Switch to order tab and pre-select table
+                    document.querySelector('.nav-link[data-view="orders"]').click();
+                    orderTableSelect.value = tableId;
+                    
+                } else if (action === 'pay-bill') {
+                    const orderId = parseInt(button.getAttribute('data-order-id'));
+                    await api.updateOrderStatus(orderId, 'paid');
+                    showMessage('Bill paid successfully.');
+                    renderDashboard(); // Refresh dashboard
+                    
+                    // NEW: Check if reports view is active and refresh it
+                    if (document.getElementById('reports-view').classList.contains('active')) {
+                        renderReportsPage();
+                    }
+                    
+                } else if (action === 'clean-table') {
+                    const tableId = parseInt(button.getAttribute('data-table-id'));
+                    await api.cleanTable(tableId);
+                    showMessage('Table marked as clean.');
+                    renderDashboard(); // Refresh dashboard
+                }
+                
+                closeTableModal();
+            });
+            
+            // Order Page - Menu Category Navigation
+            orderMenuNav.addEventListener('click', (e) => {
+                e.preventDefault();
+                const link = e.target.closest('.order-nav-link');
+                if (!link) return;
+
+                const category = link.getAttribute('data-category');
+                const searchTerm = orderMenuSearch.value;
+
+                // Update active state
+                document.querySelectorAll('#order-menu-nav .order-nav-link').forEach(navLink => {
+                    navLink.classList.remove('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+                    navLink.classList.add('text-gray-500', 'hover:text-gray-900');
+                });
+                link.classList.add('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+                link.classList.remove('text-gray-500', 'hover:text-gray-900');
+
+                // Re-render the menu list with the filter
+                renderOrderMenuList(category, searchTerm);
+            });
+
+            // Menu Management Page - Menu Category Navigation
+            menuManageNav.addEventListener('click', (e) => {
+                e.preventDefault();
+                const link = e.target.closest('.menu-nav-link');
+                if (!link) return;
+
+                const category = link.getAttribute('data-category');
+                const searchTerm = menuManageSearch.value;
+
+                // Update active state
+                document.querySelectorAll('#menu-manage-nav .menu-nav-link').forEach(navLink => {
+                    navLink.classList.remove('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+                    navLink.classList.add('text-gray-500', 'hover:text-gray-900');
+                });
+                link.classList.add('active', 'text-blue-600', 'font-semibold', 'border-b-2', 'border-blue-600');
+                link.classList.remove('text-gray-500', 'hover:text-gray-900');
+
+                // Re-render the menu list with the filter
+                renderMenuManagementList(category, searchTerm);
+            });
+
+            // NEW: Search Bar Event Listeners
+            orderMenuSearch.addEventListener('keyup', () => {
+                const searchTerm = orderMenuSearch.value;
+                const activeCategory = document.querySelector('#order-menu-nav .order-nav-link.active').dataset.category;
+                renderOrderMenuList(activeCategory, searchTerm);
+            });
+
+            menuManageSearch.addEventListener('keyup', () => {
+                const searchTerm = menuManageSearch.value;
+                const activeCategory = document.querySelector('#menu-manage-nav .menu-nav-link.active').dataset.category;
+                renderMenuManagementList(activeCategory, searchTerm);
+            });
+
+            // Add item to current order
+            orderMenuList.addEventListener('click', (e) => {
+                // ... (This function is unchanged) ...
+                const button = e.target.closest('.add-to-order-btn');
+                if (!button) return;
+                
+                const itemId = parseInt(button.getAttribute('data-item-id'));
+                const menuItem = state.menu.find(m => m.id === itemId);
+                
+                // Find if item already in cart
+                let existingItem = state.currentOrderCreation.items.find(item => item.itemId === itemId);
+                
+                if (existingItem) {
+                    existingItem.quantity++;
+                } else {
+                    state.currentOrderCreation.items.push({
+                        itemId: menuItem.id,
+                        name: menuItem.name,
+                        price: menuItem.price,
+                        quantity: 1
+                    });
+                }
+                
+                // Recalculate total
+                state.currentOrderCreation.total = state.currentOrderCreation.items.reduce((total, item) => {
+                    return total + (item.price * item.quantity);
+                }, 0);
+                
+                updateCurrentOrderDisplay();
+            });
+            
+            // Place New Order
+            placeOrderBtn.addEventListener('click', async () => {
+                // ... (This function is unchanged) ...
+                const tableId = parseInt(orderTableSelect.value);
+                if (!tableId) {
+                    showMessage('Please select a table.', 'error');
+                    return;
+                }
+                if (state.currentOrderCreation.items.length === 0) {
+                    showMessage('Please add items to the order.', 'error');
+                    return;
+                }
+                
+                state.currentOrderCreation.tableId = tableId;
+                
+                // This is where you would send the data to the backend API
+                // POST /api/orders
+                await api.placeOrder(state.currentOrderCreation);
+                
+                showMessage('Order placed successfully!');
+                
+                // Reset order creation state
+                state.currentOrderCreation = { tableId: null, items: [], total: 0 };
+                updateCurrentOrderDisplay();
+                
+                // Switch to dashboard and refresh
+                document.querySelector('.nav-link[data-view="dashboard"]').click();
+            });
+            
+            // Kitchen Display: Complete Order
+            kitchenOrdersGrid.addEventListener('click', async (e) => {
+                // ... (This function is unchanged) ...
+                const button = e.target.closest('.complete-order-btn');
+                if (!button) return;
+                
+                const orderId = parseInt(button.getAttribute('data-order-id'));
+                
+                // This is where you update the order status
+                // PUT /api/orders/{orderId}
+                await api.updateOrderStatus(orderId, 'delivered');
+                
+                showMessage('Order marked as delivered.');
+                renderKitchenDisplay(); // Refresh kitchen
+            });
+
+            // --- Menu Management Page ---
+            // ... (All Add/Edit/Delete modal logic is unchanged) ...
+            
+            // Open "Add New Item" Modal
+            addNewItemBtn.addEventListener('click', () => {
+                addItemForm.reset(); // Clear the form
+                addItemModal.classList.remove('hidden');
+            });
+
+            // Close "Add New Item" Modal
+            const closeAddItemModal = () => {
+                addItemModal.classList.add('hidden');
+            };
+            
+            cancelAddItemBtn.addEventListener('click', closeAddItemModal);
+            addItemModal.addEventListener('click', (e) => {
+                if (e.target === addItemModal) {
+                    closeAddItemModal();
+                }
+            });
+
+            // Handle "Add New Item" Form Submission
+            addItemForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(addItemForm);
+                const newItemData = {
+                    name: formData.get('name'),
+                    price: formData.get('price'),
+                    category: formData.get('category')
+                };
+                
+                // This is where you would send to the backend
+                // POST /api/menu
+                await api.addMenuItem(newItemData);
+                
+                showMessage('New item added successfully!');
+                closeAddItemModal();
+                
+                // Refresh both the menu management list and the order page list
+                renderMenuManagement(); // This will re-call renderMenuManagementList
+                renderOrderPage();      // This will re-call renderOrderMenuList
+            });
+
+            // --- Edit Item Modal Logic ---
+            const openEditItemModal = (itemId) => {
+                const item = state.menu.find(i => i.id === itemId);
+                if (item) {
+                    document.getElementById('edit-item-id').value = item.id;
+                    document.getElementById('edit-item-name').value = item.name;
+                    document.getElementById('edit-item-price').value = item.price;
+                    document.getElementById('edit-item-category').value = item.category;
+                    editItemModal.classList.remove('hidden');
+                }
+            };
+
+            const closeEditItemModal = () => {
+                editItemModal.classList.add('hidden');
+            };
+
+            cancelEditItemBtn.addEventListener('click', closeEditItemModal);
+            editItemModal.addEventListener('click', (e) => {
+                if (e.target === editItemModal) closeEditItemModal();
+            });
+            
+            editItemForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(editItemForm);
+                const itemId = parseInt(formData.get('id'));
+                const itemData = {
+                    name: formData.get('name'),
+                    price: parseFloat(formData.get('price')),
+                    category: formData.get('category')
+                };
+
+                // This is where you would send to the backend
+                // PUT /api/menu/{itemId}
+                await api.editMenuItem(itemId, itemData);
+                
+                showMessage('Item updated successfully!');
+                closeEditItemModal();
+                
+                // Refresh both menu lists
+                renderMenuManagement();
+                renderOrderPage();
+            });
+            
+            // --- Delete Item Modal Logic ---
+            const openDeleteConfirmModal = (itemId) => {
+                itemToDeleteId = itemId;
+                deleteConfirmModal.classList.remove('hidden');
+            };
+
+            const closeDeleteConfirmModal = () => {
+                itemToDeleteId = null;
+                deleteConfirmModal.classList.add('hidden');
+            };
+
+            cancelDeleteBtn.addEventListener('click', closeDeleteConfirmModal);
+            deleteConfirmModal.addEventListener('click', (e) => {
+                if (e.target === deleteConfirmModal) closeDeleteConfirmModal();
+            });
+
+            confirmDeleteBtn.addEventListener('click', async () => {
+                if (itemToDeleteId) {
+                    // This is where you would send to the backend
+                    // DELETE /api/menu/{itemToDeleteId}
+                    await api.deleteMenuItem(itemToDeleteId);
+                    
+                    showMessage('Item deleted successfully.');
+                    closeDeleteConfirmModal();
+                    
+                    // Refresh both menu lists
+                    renderMenuManagement();
+                    renderOrderPage();
+                }
+            });
+
+            // Event listener for Edit/Delete buttons on Menu Management list
+            menuManagementList.addEventListener('click', (e) => {
+                const editButton = e.target.closest('.edit-item-btn');
+                const deleteButton = e.target.closest('.delete-item-btn');
+
+                if (editButton) {
+                    const itemId = parseInt(editButton.getAttribute('data-item-id'));
+                    openEditItemModal(itemId);
+                }
+
+                if (deleteButton) {
+                    const itemId = parseInt(deleteButton.getAttribute('data-item-id'));
+                    openDeleteConfirmModal(itemId);
+                }
+            });
+
+
+            // --- INITIALIZATION ---
+            const initializeApp = () => {
+                // Activate feather icons
+                feather.replace();
+                
+                // Load initial view
+                renderDashboard();
+                
+                // Set active nav
+                navLinks[0].classList.add('active', 'bg-blue-50', 'text-blue-600', 'font-semibold');
+            };
+
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
